@@ -92,4 +92,16 @@ class Tank {
 
         ctx.restore();
     }
+
+    getMuzzlePosition() {
+    const centerX = this.x + this.width / 2;
+    const centerY = this.y + this.height / 2;
+
+    const distance = 20;
+
+    return {
+        x: centerX + Math.cos(this.angle) * distance,
+        y: centerY + Math.sin(this.angle) * distance
+    };
+}
 }

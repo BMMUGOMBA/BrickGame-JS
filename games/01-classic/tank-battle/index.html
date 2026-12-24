@@ -7,7 +7,10 @@
     <title>Tank Battle</title>
     <link rel="stylesheet" href="style.css">
     <script src="tank.js" defer></script>
-<script src="game.js" defer></script>
+   
+    <script src="tank.js" defer></script>
+    <script src="projectile.js" defer></script>
+    <script src="game.js" defer></script>
 </head>
 <body>
 
@@ -17,7 +20,12 @@
         Your browser does not support Canvas.
     </canvas>
 
-    <p>Use the arrow keys to move.</p>
+    <p>Arrow keys: Move | Space: Fire</p>
+
+        <p>
+            Ammunition:
+            <span id="ammoDisplay">20</span>
+        </p>
 
     <a href="../../../index.html">
         Back to game catalogue
