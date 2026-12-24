@@ -1,0 +1,20 @@
+body {
+    margin: 0;
+    padding: 2px;
+    background: #141814;
+    color: #eeeeee;
+    font-family: monospace;
+    text-align: center;
+}
+
+canvas {
+    display: block;
+    margin: 20px auto;
+    max-width: 100%;
+    background: #a2b48c;
+    border: 6px solid #424c37;
+}
+
+a {
+    color: #a2b48c;
+}
