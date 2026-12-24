@@ -12,6 +12,10 @@ let projectiles = [];
 let ammunition = 20;
 let fireCooldown = 0;
 
+let hits = 0;
+
+const hitDisplay = document.getElementById("hitDisplay");
+
 const FIRE_INTERVAL = 0.25;
 
 // Input handling
@@ -59,7 +63,34 @@ function fire() {
     ammoDisplay.textContent = ammunition;
 }
 
-// Simulation
+function movePlayer(dx, dy, deltaTime) {
+    // Save the previous valid state.
+    const previousX = player.x;
+    const previousY = player.y;
+    const previousAngle = player.angle;
+
+    // Attempt movement.
+    player.move(dx, dy, deltaTime);
+
+    player.constrain(
+        canvas.width,
+        canvas.height
+    );
+
+    // Check whether tanks overlap.
+    const collided = aabbOverlap(
+        player.getBounds(),
+        enemy.getBounds()
+    );
+
+    if (collided) {
+        // Restore the previous valid state.
+        player.x = previousX;
+        player.y = previousY;
+        player.angle = previousAngle;
+    }
+}
+
 function update(deltaTime) {
     let dx = 0;
     let dy = 0;
@@ -69,12 +100,8 @@ function update(deltaTime) {
     if (keys.has("ArrowLeft")) dx--;
     if (keys.has("ArrowRight")) dx++;
 
-    player.move(dx, dy, deltaTime);
-
-    player.constrain(
-        canvas.width,
-        canvas.height
-    );
+    // Move player with collision resolution.
+    movePlayer(dx, dy, deltaTime);
 
     // Update firing cooldown.
     fireCooldown = Math.max(
@@ -87,18 +114,13 @@ function update(deltaTime) {
         projectile.update(deltaTime);
     }
 
-    // Remove expired projectiles.
-    projectiles = projectiles.filter(
-        projectile => !projectile.isExpired(
-            canvas.width,
-            canvas.height
-        )
-    );
-
     // Process firing input.
     if (keys.has("Space")) {
         fire();
     }
+
+    // Detect hits and remove expired objects.
+    processProjectileCollisions();
 }
 
 // Rendering
@@ -117,6 +139,8 @@ function render() {
         projectile.render(ctx);
     }
 }
+
+
 
 // Game loop
 let previousTime = null;

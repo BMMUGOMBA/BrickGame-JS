@@ -31,35 +31,20 @@ class Tank {
     }
 
     constrain(boundsWidth, boundsHeight) {
-        const halfWidth = this.width / 2;
-        const halfHeight = this.height / 2;
+    const bounds = this.getBounds();
 
-        const cos = Math.abs(Math.cos(this.angle));
-        const sin = Math.abs(Math.sin(this.angle));
-
-        // Half-extents of rotated bounding box.
-        const extentX = halfWidth * cos
-                      + halfHeight * sin;
-
-        const extentY = halfWidth * sin
-                      + halfHeight * cos;
-
-        let centerX = this.x + halfWidth;
-        let centerY = this.y + halfHeight;
-
-        centerX = Math.max(
-            extentX,
-            Math.min(boundsWidth - extentX, centerX)
-        );
-
-        centerY = Math.max(
-            extentY,
-            Math.min(boundsHeight - extentY, centerY)
-        );
-
-        this.x = centerX - halfWidth;
-        this.y = centerY - halfHeight;
+    if (bounds.left < 0) {
+        this.x -= bounds.left;
+    } else if (bounds.right > boundsWidth) {
+        this.x -= bounds.right - boundsWidth;
     }
+
+    if (bounds.top < 0) {
+        this.y -= bounds.top;
+    } else if (bounds.bottom > boundsHeight) {
+        this.y -= bounds.bottom - boundsHeight;
+    }
+}
 
     render(ctx) {
         const centerX = this.x + this.width / 2;
@@ -102,6 +87,30 @@ class Tank {
     return {
         x: centerX + Math.cos(this.angle) * distance,
         y: centerY + Math.sin(this.angle) * distance
+    };
+}
+
+getBounds() {
+    const halfWidth = this.width / 2;
+    const halfHeight = this.height / 2;
+
+    const centerX = this.x + halfWidth;
+    const centerY = this.y + halfHeight;
+
+    const cos = Math.abs(Math.cos(this.angle));
+    const sin = Math.abs(Math.sin(this.angle));
+
+    const extentX =
+        halfWidth * cos + halfHeight * sin;
+
+    const extentY =
+        halfWidth * sin + halfHeight * cos;
+
+    return {
+        left: centerX - extentX,
+        right: centerX + extentX,
+        top: centerY - extentY,
+        bottom: centerY + extentY
     };
 }
 }
