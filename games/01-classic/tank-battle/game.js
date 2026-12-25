@@ -7,6 +7,8 @@ const hitDisplay = document.getElementById("hitDisplay");
 const player = new Tank(300, 180, "#4f7942");
 const enemy = new Tank(100, 100, "#b45343");
 
+const walls = buildWalls(LEVEL_MAP, TILE_SIZE);
+
 const keys = new Set();
 
 let projectiles = [];
@@ -43,7 +45,6 @@ function fire() {
 
     const muzzle = player.getMuzzlePosition();
 
-    // Position projectile beyond the barrel.
     const x = muzzle.x + Math.cos(player.angle) * 4;
     const y = muzzle.y + Math.sin(player.angle) * 4;
 
@@ -63,12 +64,10 @@ function fire() {
 
 // Player movement and collision resolution
 function movePlayer(dx, dy, deltaTime) {
-    // Save the previous valid state.
     const previousX = player.x;
     const previousY = player.y;
     const previousAngle = player.angle;
 
-    // Attempt movement.
     player.move(dx, dy, deltaTime);
 
     player.constrain(
@@ -76,27 +75,33 @@ function movePlayer(dx, dy, deltaTime) {
         canvas.height
     );
 
-    // Check whether tanks overlap.
-    const collided = aabbOverlap(
-        player.getBounds(),
+    const playerBounds = player.getBounds();
+
+    const collidedWithEnemy = aabbOverlap(
+        playerBounds,
         enemy.getBounds()
     );
 
-    if (collided) {
-        // Restore the previous valid state.
+    const collidedWithWall = walls.some(wall =>
+        aabbOverlap(
+            playerBounds,
+            wall.getBounds()
+        )
+    );
+
+    if (collidedWithEnemy || collidedWithWall) {
         player.x = previousX;
         player.y = previousY;
         player.angle = previousAngle;
     }
 }
 
-// Projectile collision detection
+// Projectile collision processing
 function processProjectileCollisions() {
     const remainingProjectiles = [];
 
     for (const projectile of projectiles) {
 
-        // Remove expired projectiles.
         if (
             projectile.isExpired(
                 canvas.width,
@@ -106,7 +111,19 @@ function processProjectileCollisions() {
             continue;
         }
 
-        // Detect collision with enemy.
+        // Check collision with walls.
+        const collidedWithWall = walls.some(wall =>
+            circleIntersectsAABB(
+                projectile,
+                wall.getBounds()
+            )
+        );
+
+        if (collidedWithWall) {
+            continue;
+        }
+
+        // Check collision with enemy.
         if (circleIntersectsTank(projectile, enemy)) {
             hits++;
             hitDisplay.textContent = hits;
@@ -114,7 +131,6 @@ function processProjectileCollisions() {
             continue;
         }
 
-        // Preserve active projectiles.
         remainingProjectiles.push(projectile);
     }
 
@@ -131,26 +147,21 @@ function update(deltaTime) {
     if (keys.has("ArrowLeft")) dx--;
     if (keys.has("ArrowRight")) dx++;
 
-    // Move player with collision resolution.
     movePlayer(dx, dy, deltaTime);
 
-    // Update firing cooldown.
     fireCooldown = Math.max(
         0,
         fireCooldown - deltaTime
     );
 
-    // Update existing projectiles.
     for (const projectile of projectiles) {
         projectile.update(deltaTime);
     }
 
-    // Process firing input.
     if (keys.has("Space")) {
         fire();
     }
 
-    // Detect hits and remove expired objects.
     processProjectileCollisions();
 }
 
@@ -163,9 +174,16 @@ function render() {
         canvas.height
     );
 
+    // Render static world geometry.
+    for (const wall of walls) {
+        wall.render(ctx);
+    }
+
+    // Render tanks.
     player.render(ctx);
     enemy.render(ctx);
 
+    // Render projectiles.
     for (const projectile of projectiles) {
         projectile.render(ctx);
     }
@@ -190,9 +208,9 @@ function gameLoop(currentTime) {
     requestAnimationFrame(gameLoop);
 }
 
-// Initialize the HUD.
+// Initialize HUD.
 ammoDisplay.textContent = ammunition;
 hitDisplay.textContent = hits;
 
-// Start the game loop.
+// Start game.
 requestAnimationFrame(gameLoop);

@@ -47,3 +47,23 @@ function circleIntersectsTank(circle, tank) {
     return distanceSquared <=
         circle.radius * circle.radius;
 }
+
+function circleIntersectsAABB(circle, bounds) {
+    const closestX = Math.max(
+        bounds.left,
+        Math.min(circle.x, bounds.right)
+    );
+
+    const closestY = Math.max(
+        bounds.top,
+        Math.min(circle.y, bounds.bottom)
+    );
+
+    const dx = circle.x - closestX;
+    const dy = circle.y - closestY;
+
+    return (
+        dx * dx + dy * dy <=
+        circle.radius * circle.radius
+    );
+}
