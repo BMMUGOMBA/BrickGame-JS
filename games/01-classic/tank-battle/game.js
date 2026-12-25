@@ -2,6 +2,7 @@ const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
 const ammoDisplay = document.getElementById("ammoDisplay");
+const hitDisplay = document.getElementById("hitDisplay");
 
 const player = new Tank(300, 180, "#4f7942");
 const enemy = new Tank(100, 100, "#b45343");
@@ -11,10 +12,7 @@ const keys = new Set();
 let projectiles = [];
 let ammunition = 20;
 let fireCooldown = 0;
-
 let hits = 0;
-
-const hitDisplay = document.getElementById("hitDisplay");
 
 const FIRE_INTERVAL = 0.25;
 
@@ -63,6 +61,7 @@ function fire() {
     ammoDisplay.textContent = ammunition;
 }
 
+// Player movement and collision resolution
 function movePlayer(dx, dy, deltaTime) {
     // Save the previous valid state.
     const previousX = player.x;
@@ -91,6 +90,38 @@ function movePlayer(dx, dy, deltaTime) {
     }
 }
 
+// Projectile collision detection
+function processProjectileCollisions() {
+    const remainingProjectiles = [];
+
+    for (const projectile of projectiles) {
+
+        // Remove expired projectiles.
+        if (
+            projectile.isExpired(
+                canvas.width,
+                canvas.height
+            )
+        ) {
+            continue;
+        }
+
+        // Detect collision with enemy.
+        if (circleIntersectsTank(projectile, enemy)) {
+            hits++;
+            hitDisplay.textContent = hits;
+
+            continue;
+        }
+
+        // Preserve active projectiles.
+        remainingProjectiles.push(projectile);
+    }
+
+    projectiles = remainingProjectiles;
+}
+
+// Simulation
 function update(deltaTime) {
     let dx = 0;
     let dy = 0;
@@ -140,8 +171,6 @@ function render() {
     }
 }
 
-
-
 // Game loop
 let previousTime = null;
 
@@ -161,6 +190,9 @@ function gameLoop(currentTime) {
     requestAnimationFrame(gameLoop);
 }
 
+// Initialize the HUD.
 ammoDisplay.textContent = ammunition;
+hitDisplay.textContent = hits;
 
+// Start the game loop.
 requestAnimationFrame(gameLoop);
