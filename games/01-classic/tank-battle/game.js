@@ -3,11 +3,23 @@ const ctx = canvas.getContext("2d");
 
 const ammoDisplay = document.getElementById("ammoDisplay");
 const hitDisplay = document.getElementById("hitDisplay");
+const enemyStateDisplay = document.getElementById(
+    "enemyStateDisplay"
+);
 
 const player = new Tank(300, 180, "#4f7942");
 const enemy = new Tank(100, 100, "#b45343");
 
+enemy.speed = 85;
+
 const walls = buildWalls(LEVEL_MAP, TILE_SIZE);
+
+const enemyAI = new EnemyAI(enemy, [
+    { x: 120, y: 60 },
+    { x: 60, y: 60 },
+    { x: 60, y: 200 },
+    { x: 120, y: 200 }
+]);
 
 const keys = new Set();
 
@@ -48,13 +60,9 @@ function fire() {
     const x = muzzle.x + Math.cos(player.angle) * 4;
     const y = muzzle.y + Math.sin(player.angle) * 4;
 
-    const projectile = new Projectile(
-        x,
-        y,
-        player.angle
+    projectiles.push(
+        new Projectile(x, y, player.angle)
     );
-
-    projectiles.push(projectile);
 
     ammunition--;
     fireCooldown = FIRE_INTERVAL;
@@ -62,38 +70,82 @@ function fire() {
     ammoDisplay.textContent = ammunition;
 }
 
-// Player movement and collision resolution
-function movePlayer(dx, dy, deltaTime) {
-    const previousX = player.x;
-    const previousY = player.y;
-    const previousAngle = player.angle;
+// Shared tank movement within this game.
+function tryMoveTank(
+    tank,
+    otherTank,
+    dx,
+    dy,
+    deltaTime
+) {
+    if (
+        (dx === 0 && dy === 0) ||
+        deltaTime <= 0
+    ) {
+        return true;
+    }
 
-    player.move(dx, dy, deltaTime);
+    const previousX = tank.x;
+    const previousY = tank.y;
+    const previousAngle = tank.angle;
 
-    player.constrain(
+    tank.move(dx, dy, deltaTime);
+
+    tank.constrain(
         canvas.width,
         canvas.height
     );
 
-    const playerBounds = player.getBounds();
+    const bounds = tank.getBounds();
 
-    const collidedWithEnemy = aabbOverlap(
-        playerBounds,
-        enemy.getBounds()
+    const collidedWithTank = aabbOverlap(
+        bounds,
+        otherTank.getBounds()
     );
 
     const collidedWithWall = walls.some(wall =>
-        aabbOverlap(
-            playerBounds,
-            wall.getBounds()
-        )
+        aabbOverlap(bounds, wall.getBounds())
     );
 
-    if (collidedWithEnemy || collidedWithWall) {
-        player.x = previousX;
-        player.y = previousY;
-        player.angle = previousAngle;
+    const didNotMove =
+        tank.x === previousX &&
+        tank.y === previousY;
+
+    if (
+        collidedWithTank ||
+        collidedWithWall ||
+        didNotMove
+    ) {
+        tank.x = previousX;
+        tank.y = previousY;
+        tank.angle = previousAngle;
+
+        return false;
     }
+
+    return true;
+}
+
+// Player movement
+function movePlayer(dx, dy, deltaTime) {
+    return tryMoveTank(
+        player,
+        enemy,
+        dx,
+        dy,
+        deltaTime
+    );
+}
+
+// Enemy movement
+function moveEnemy(dx, dy, deltaTime) {
+    return tryMoveTank(
+        enemy,
+        player,
+        dx,
+        dy,
+        deltaTime
+    );
 }
 
 // Projectile collision processing
@@ -101,7 +153,6 @@ function processProjectileCollisions() {
     const remainingProjectiles = [];
 
     for (const projectile of projectiles) {
-
         if (
             projectile.isExpired(
                 canvas.width,
@@ -111,7 +162,6 @@ function processProjectileCollisions() {
             continue;
         }
 
-        // Check collision with walls.
         const collidedWithWall = walls.some(wall =>
             circleIntersectsAABB(
                 projectile,
@@ -123,7 +173,6 @@ function processProjectileCollisions() {
             continue;
         }
 
-        // Check collision with enemy.
         if (circleIntersectsTank(projectile, enemy)) {
             hits++;
             hitDisplay.textContent = hits;
@@ -148,6 +197,15 @@ function update(deltaTime) {
     if (keys.has("ArrowRight")) dx++;
 
     movePlayer(dx, dy, deltaTime);
+
+    // Update enemy artificial intelligence.
+    enemyAI.update(
+        deltaTime,
+        player,
+        moveEnemy
+    );
+
+    enemyStateDisplay.textContent = enemyAI.state;
 
     fireCooldown = Math.max(
         0,
@@ -174,16 +232,13 @@ function render() {
         canvas.height
     );
 
-    // Render static world geometry.
     for (const wall of walls) {
         wall.render(ctx);
     }
 
-    // Render tanks.
     player.render(ctx);
     enemy.render(ctx);
 
-    // Render projectiles.
     for (const projectile of projectiles) {
         projectile.render(ctx);
     }
@@ -211,6 +266,7 @@ function gameLoop(currentTime) {
 // Initialize HUD.
 ammoDisplay.textContent = ammunition;
 hitDisplay.textContent = hits;
+enemyStateDisplay.textContent = enemyAI.state;
 
 // Start game.
 requestAnimationFrame(gameLoop);
